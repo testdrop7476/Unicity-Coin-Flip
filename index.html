@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sphere Flip - Unicity Edition</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #0d0d0d; /* Charcoal Black base */
+            /* Neon Orange Veins / Glowing background effect */
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 102, 0, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255, 102, 0, 0.08) 0%, transparent 45%),
+                linear-gradient(135deg, rgba(26, 26, 26, 0.5) 0%, rgba(13, 13, 13, 0.9) 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Neon Vein Lines overlay */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: 
+                linear-gradient(90deg, rgba(255, 102, 0, 0.03) 1px, transparent 1px) 0 0 / 100px 100px,
+                linear-gradient(0deg, rgba(255, 102, 0, 0.03) 1px, transparent 1px) 0 0 / 100px 100px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .neon-border {
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.25), inset 0 0 8px rgba(255, 102, 0, 0.15);
+            backdrop-filter: blur(8px);
+        }
+        .neon-text {
+            text-shadow: 0 0 10px rgba(255, 102, 0, 0.8), 0 0 20px rgba(255, 102, 0, 0.4);
+        }
+        .neon-btn {
+            background: linear-gradient(135deg, #ff6600 0%, #cc5200 100%);
+            box-shadow: 0 0 15px rgba(255, 102, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 25px rgba(255, 102, 0, 0.8);
+            transform: translateY(-2px);
+        }
+        /* Coin Base Styling */
+        .coin {
+            transition: transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+    </style>
+</head>
+<body class="text-gray-200 font-sans min-h-screen flex flex-col justify-between p-6 z-10">
+
+    <!-- Top Navigation / Wallet Connection -->
+    <header class="flex justify-between items-center max-w-4xl w-full mx-auto border-b border-orange-600/20 pb-4 z-10">
+        <h1 class="text-2xl font-bold tracking-wider text-orange-500 neon-text">SPHERE FLIP</h1>
+        <div>
+            <button id="connectWalletBtn" class="neon-btn text-black font-bold py-2 px-4 rounded-lg text-sm">
+                Connect Unicity Wallet
+            </button>
+            <div id="walletInfo" class="hidden text-right">
+                <span class="text-xs text-gray-400 block">Connected Address:</span>
+                <span id="walletAddress" class="text-sm font-mono text-orange-400">0x00...000</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <main class="flex-grow flex flex-col items-center justify-center my-10 z-10">
+        <div class="bg-[#141414]/90 border border-orange-500/40 p-8 rounded-2xl max-w-md w-full text-center neon-border">
+            
+            <!-- SDK Status Indicator -->
+            <div class="mb-6 flex justify-center items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
+                <span class="text-xs tracking-widest text-gray-400 uppercase">Sphere SDK Active</span>
+            </div>
+
+            <!-- The Coin -->
+            <div class="relative w-32 h-32 mx-auto mb-8">
+                <div id="coin" class="coin w-full h-full rounded-full border-4 border-orange-500 bg-[#1f1f1f] flex items-center justify-center text-3xl font-black text-orange-500 shadow-[0_0_25px_rgba(255,102,0,0.4)]">
+                    ?
+                </div>
+            </div>
+
+            <!-- Betting Controls -->
+            <div class="mb-6">
+                <p class="text-sm text-gray-400 mb-2">Select Your Bet Side:</p>
+                <div class="flex gap-4 justify-center">
+                    <button id="betHeads" class="w-24 py-2 border border-orange-500/40 rounded-lg font-bold text-orange-500 hover:bg-orange-500/10 transition-all">HEADS</button>
+                    <button id="betTails" class="w-24 py-2 border border-orange-500/40 rounded-lg font-bold text-orange-500 hover:bg-orange-500/10 transition-all">TAILS</button>
+                </div>
+            </div>
+
+            <!-- Bet Amount -->
+            <div class="mb-6">
+                <label class="text-sm text-gray-400 block mb-2">Bet Amount (UCT):</label>
+                <input id="betAmount" type="number" value="10" min="1" class="w-full bg-[#0d0d0d] border border-orange-500/30 rounded-lg px-4 py-2 text-center text-orange-400 font-mono focus:outline-none focus:border-orange-500">
+            </div>
+
+            <!-- Action Button -->
+            <button id="flipBtn" disabled class="w-full bg-gray-800 text-gray-500 font-bold py-3 rounded-xl cursor-not-allowed opacity-50 uppercase tracking-wider">
+                Connect Wallet to Flip
+            </button>
+
+            <!-- Game Status / Result Logs -->
+            <div id="gameStatus" class="mt-6 text-sm text-gray-400 min-h-[20px]">
+                Welcome! Please connect your Unicity Wallet to start.
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-gray-600 max-w-4xl w-full mx-auto border-t border-orange-600/10 pt-4 z-10">
+        Powered by Sphere SDK & Unicity Network. Built for App Development Competition.
+    </footer>
+
+    <!-- Game Logic & Mock SDK Integration -->
+    <script>
+        const MockSphereSDK = {
+            async connectWallet() {
+                return new Promise(resolve => setTimeout(() => resolve("0x71C...894a"), 800));
+            },
+            async sendBetTransaction(address, amount, choice) {
+                return new Promise((resolve) => setTimeout(() => resolve({ success: true, txHash: "0x" + Math.random().toString(16).substr(2, 32) }), 1200));
+            }
+        };
+
+        // State Variables
+        let walletAddress = null;
+        let selectedChoice = null; 
+        let flipCount = 0; 
+
+        // DOM Elements
+        const connectWalletBtn = document.getElementById('connectWalletBtn');
+        const walletInfo = document.getElementById('walletInfo');
+        const walletAddressEl = document.getElementById('walletAddress');
+        const betHeadsBtn = document.getElementById('betHeads');
+        const betTailsBtn = document.getElementById('betTails');
+        const flipBtn = document.getElementById('flipBtn');
+        const coin = document.getElementById('coin');
+        const gameStatus = document.getElementById('gameStatus');
+        const betAmountInput = document.getElementById('betAmount');
+
+        // Connect Wallet Action
+        connectWalletBtn.addEventListener('click', async () => {
+            gameStatus.innerText = "Connecting to Unicity Wallet via Sphere SDK...";
+            try {
+                walletAddress = await MockSphereSDK.connectWallet();
+                connectWalletBtn.classList.add('hidden');
+                walletInfo.classList.remove('hidden');
+                walletAddressEl.innerText = walletAddress;
+                gameStatus.innerText = "Wallet connected! Choose HEADS or TAILS to play.";
+                checkReadyToFlip();
+            } catch (error) {
+                gameStatus.innerText = "Connection failed. Try again.";
+            }
+        });
+
+        // Bet Choice Selection
+        betHeadsBtn.addEventListener('click', () => selectBet('HEADS', betHeadsBtn, betTailsBtn));
+        betTailsBtn.addEventListener('click', () => selectBet('TAILS', betTailsBtn, betHeadsBtn));
+
+        function selectBet(choice, activeBtn, inactiveBtn) {
+            selectedChoice = choice;
+            activeBtn.classList.add('bg-orange-500/20', 'border-orange-500');
+            inactiveBtn.classList.remove('bg-orange-500/20', 'border-orange-500');
+            checkReadyToFlip();
+        }
+
+        function checkReadyToFlip() {
+            if (walletAddress && selectedChoice) {
+                flipBtn.removeAttribute('disabled');
+                flipBtn.className = "w-full neon-btn text-black font-bold py-3 rounded-xl uppercase tracking-wider";
+                flipBtn.innerText = "Flip Coin (Call Sphere SDK)";
+            }
+        }
+
+        // Main Flip Mechanism
+        flipBtn.addEventListener('click', async () => {
+            const amount = betAmountInput.value;
+            if (!amount || amount <= 0) {
+                gameStatus.innerText = "Please enter a valid bet amount.";
+                return;
+            }
+
+            flipBtn.setAttribute('disabled', 'true');
+            flipBtn.className = "w-full bg-gray-800 text-gray-500 font-bold py-3 rounded-xl cursor-not-allowed opacity-50 uppercase tracking-wider";
+            gameStatus.innerHTML = `Sending <span class="text-orange-400">${amount} UCT</span> transaction via Unicity Wallet...`;
+
+            try {
+                const tx = await MockSphereSDK.sendBetTransaction(walletAddress, amount, selectedChoice);
+                
+                if (tx.success) {
+                    gameStatus.innerText = "Transaction approved! Flipping the coin...";
+                    
+                    const outcomes = ['HEADS', 'TAILS'];
+                    const result = outcomes[Math.floor(Math.random() * outcomes.length)];
+                    
+                    flipCount++; 
+                    coin.innerText = "?"; 
+
+                    let baseRotation = flipCount * 1800; 
+                    let finalRotation = result === 'HEADS' ? baseRotation : baseRotation + 180;
+                    
+                    coin.style.transform = `rotateY(${finalRotation}deg)`;
+
+                    setTimeout(() => {
+                        coin.innerText = result;
+                        const isWin = selectedChoice === result;
+                        
+                        if (isWin) {
+                            gameStatus.innerHTML = `<span class="text-green-400 font-bold">YOU WIN!</span> Result is ${result}.<br><span class="text-xs text-gray-500">Tx: ${tx.txHash}</span>`;
+                        } else {
+                            gameStatus.innerHTML = `<span class="text-red-500 font-bold">YOU LOSE!</span> Result is ${result}.<br><span class="text-xs text-gray-500">Tx: ${tx.txHash}</span>`;
+                        }
+                        
+                        checkReadyToFlip();
+                    }, 1200);
+                }
+            } catch (err) {
+                gameStatus.innerText = "Transaction rejected or failed.";
+                checkReadyToFlip();
+            }
+        });
+    </script>
+</body>
+</html>
